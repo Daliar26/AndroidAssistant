@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.provider.Settings;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
@@ -11,6 +13,9 @@ import android.widget.*;
 import android.graphics.Color;
 import android.view.Gravity;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 
 public class MainActivity extends Activity {
 
@@ -45,6 +50,7 @@ public class MainActivity extends Activity {
         status.setPadding(0,30,0,30);
         layout.addView(status);
 
+        addButton(layout, "ОТКРЫТЬ ПРИЛОЖЕНИЕ", v -> openAppPicker());
         addButton(layout, "РАЗРЕШИТЬ ДОСТУП", v -> connect());
         addButton(layout, "НАЙТИ ПЛЕЕР", v -> refresh());
         addButton(layout, "PLAY / PAUSE", v -> control(0));
@@ -62,6 +68,33 @@ public class MainActivity extends Activity {
         button.setText(text);
         layout.addView(button);
         button.setOnClickListener(action);
+    }
+
+    private void openAppPicker() {
+        PackageManager pm = getPackageManager();
+        Intent query = new Intent(Intent.ACTION_MAIN);
+        query.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> apps = pm.queryIntentActivities(query, 0);
+        Collections.sort(apps, Comparator.comparing(
+            item -> item.loadLabel(pm).toString().toLowerCase(java.util.Locale.ROOT)));
+        if (apps.isEmpty()) {
+            status.setText("Не удалось найти приложения для запуска.");
+            return;
+        }
+        String[] labels = new String[apps.size()];
+        for (int i = 0; i < apps.size(); i++) labels[i] = apps.get(i).loadLabel(pm).toString();
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Выберите приложение")
+            .setItems(labels, (dialog, which) -> {
+                String packageName = apps.get(which).activityInfo.packageName;
+                Intent launch = pm.getLaunchIntentForPackage(packageName);
+                if (launch != null) {
+                    try { startActivity(launch); }
+                    catch (Exception e) { status.setText("Не удалось открыть приложение: " + e.getMessage()); }
+                } else status.setText("У приложения нет доступного экрана запуска.");
+            })
+            .setNegativeButton("Отмена", null)
+            .show();
     }
 
     private void connect() {
