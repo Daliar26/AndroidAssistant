@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat;
 
 public class MainActivity extends Activity {
     private static final int AUDIO_PERMISSION = 101;
+    private static final int NOTIFICATION_PERMISSION = 104;
     private static final int OVERLAY_PERMISSION = 102;
     private static final int PROJECTION_REQUEST = 103;
     private Spinner speechLanguage, targetLanguage;
@@ -95,8 +96,9 @@ public class MainActivity extends Activity {
 
         android.content.SharedPreferences p =
             getSharedPreferences("subtitle_settings", MODE_PRIVATE);
-        speechLanguage.setSelection(p.getInt("speech", 0));
-        targetLanguage.setSelection(p.getInt("target", 0));
+        speechLanguage.setSelection(Math.max(0, Math.min(1, p.getInt("speech", 0))));
+        targetLanguage.setSelection(Math.max(0, Math.min(targetCodes.length - 1,
+            p.getInt("target", 0))));
         showOriginal.setChecked(p.getBoolean("original", true));
 
         speechLanguage.setOnItemSelectedListener(new SimpleSelectListener(
@@ -118,7 +120,10 @@ public class MainActivity extends Activity {
             + "Интернет нужен для первой загрузки моделей.");
         note.setTextSize(13);
         root.addView(note);
-        setContentView(root);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(root);
+        setContentView(scroll);
     }
 
     private void addLabel(LinearLayout root, String text) {
@@ -146,6 +151,16 @@ public class MainActivity extends Activity {
 
     private void begin(boolean system) {
         pendingSystem = system;
+        if (Build.VERSION.SDK_INT >= 33
+            && ContextCompat.checkSelfPermission(this,
+                android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            && !getPreferences(MODE_PRIVATE).getBoolean("notification_permission_asked", false)) {
+            getPreferences(MODE_PRIVATE).edit()
+                .putBoolean("notification_permission_asked", true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                NOTIFICATION_PERMISSION);
+            return;
+        }
         if (system && Build.VERSION.SDK_INT < 29) {
             status.setText("Системный звук доступен начиная с Android 10.");
             return;
@@ -226,7 +241,11 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode,
         String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == AUDIO_PERMISSION && results.length > 0
+        if (requestCode == NOTIFICATION_PERMISSION) {
+            // Android permits a foreground service without this permission,
+            // but requesting it makes the ongoing capture notification visible.
+            begin(pendingSystem);
+        } else if (requestCode == AUDIO_PERMISSION && results.length > 0
             && results[0] == PackageManager.PERMISSION_GRANTED) {
             continueStart(pendingSystem);
         } else if (requestCode == AUDIO_PERMISSION) {
