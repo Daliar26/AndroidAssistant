@@ -78,8 +78,15 @@ public class SubtitleForegroundService extends Service {
         if (targetCode == null) targetCode = "ru";
         showOriginal = intent.getBooleanExtra("showOriginal", true);
 
+        // Do not change the active foreground-service type while another capture
+        // session is still running. Android 14+ enforces type-specific permissions.
+        if (worker != null && worker.isAlive()) {
+            status("Распознавание уже запущено. Сначала остановите текущий режим.");
+            return START_NOT_STICKY;
+        }
+
         Notification n = new Notification.Builder(this, CHANNEL)
-            .setContentTitle("SubtitleApp 3.1")
+            .setContentTitle("Android Assistant — распознавание")
             .setContentText("Подготовка распознавания и перевода")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true).build();
@@ -88,8 +95,6 @@ public class SubtitleForegroundService extends Service {
             ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
             : ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
         ServiceCompat.startForeground(this, NOTIFICATION_ID, n, type);
-
-        if (worker != null && worker.isAlive()) return START_NOT_STICKY;
         final String inputLang = speech;
         final boolean captureSystem = system;
         final int resultCode = intent.getIntExtra("resultCode", -1);
@@ -411,7 +416,15 @@ public class SubtitleForegroundService extends Service {
 
     @Override public void onDestroy() {
         running = false;
-        try { if (recorder != null && recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) recorder.stop(); } catch (Exception ignored) {}
+        // stop() releases a blocking AudioRecord.read() so the worker can exit.
+        try {
+            if (recorder != null && recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
+                recorder.stop();
+        } catch (Exception ignored) {}
+        if (worker != null && worker != Thread.currentThread()) {
+            try { worker.join(2000); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
         try { if (recorder != null) recorder.release(); } catch (Exception ignored) {}
         recorder = null;
         releaseEffect(noiseSuppressor); noiseSuppressor = null;
