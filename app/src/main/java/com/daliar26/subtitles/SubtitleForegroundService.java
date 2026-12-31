@@ -151,8 +151,10 @@ public class SubtitleForegroundService extends Service {
                 }});
             synchronized(lock) {
                 long end = System.currentTimeMillis() + 240000;
-                while (!ready[0] && error[0] == null && System.currentTimeMillis() < end) lock.wait(500);
+                while (running && !ready[0] && error[0] == null
+                    && System.currentTimeMillis() < end) lock.wait(500);
             }
+            if (!running) throw new Exception("Запуск распознавания остановлен.");
             if (!ready[0]) {
                 if (error[0] != null) throw error[0];
                 throw new Exception("Истекло время ожидания загрузки перевода. Проверьте интернет.");
