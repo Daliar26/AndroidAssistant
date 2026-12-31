@@ -1,19 +1,22 @@
-# Gradle and Android build output
+# Gradle caches and generated build output
 .gradle/
+**/.gradle/
 **/build/
 local.properties
 
-# Android packages and generated files
+# Android packages and generated binaries
 *.apk
 *.aab
 *.ap_
 *.dex
+*.class
 
 # IDE files
 .idea/
 *.iml
 .DS_Store
 
-# Local logs
+# Local logs and temporary files
 *.log
 build-log.txt
+*.tmp
