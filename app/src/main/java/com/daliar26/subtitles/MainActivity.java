@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
         root.setPadding(24, 28, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("SubtitleApp 3.1");
+        title.setText("ANDROID ASSISTANT");
         title.setTextSize(27);
         title.setGravity(Gravity.CENTER);
         root.addView(title);
@@ -108,6 +108,8 @@ public class MainActivity extends Activity {
         addButton(root, "Запустить — системный звук", () -> begin(true));
         addButton(root, "Запустить — микрофон", () -> begin(false));
         addButton(root, "Остановить", this::stopNow);
+        addButton(root, "Управление музыкой и видео", () ->
+            startActivity(new Intent(this, com.daliar26.androidassistant.MainActivity.class)));
         addButton(root, "Управление языковыми моделями", this::manageModels);
 
         TextView note = new TextView(this);
