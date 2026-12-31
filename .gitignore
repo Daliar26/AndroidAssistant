@@ -1,1 +1,19 @@
-AndroidAssistant/
+# Gradle and Android build output
+.gradle/
+**/build/
+local.properties
+
+# Android packages and generated files
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE files
+.idea/
+*.iml
+.DS_Store
+
+# Local logs
+*.log
+build-log.txt
