@@ -9,9 +9,23 @@
 
     <application
         android:allowBackup="false"
-        android:label="SubtitleApp 3.1"
+        android:label="Android Assistant"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
+
+        <activity
+            android:name="com.daliar26.androidassistant.MainActivity"
+            android:exported="false" />
+
+        <service
+            android:name="com.daliar26.androidassistant.MediaListener"
+            android:label="Android Assistant — управление медиа"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name=".MainActivity"
